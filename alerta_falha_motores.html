@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alerta de Falha de Motores — Regressão Logística</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #d8e1ec;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --normal-bg: #ecfdf5;
+      --normal-border: #6ee7b7;
+      --normal-strong: #047857;
+      --normal-solid: #059669;
+      --normal-text: #065f46;
+
+      --alert-bg: #fef2f2;
+      --alert-border: #fca5a5;
+      --alert-strong: #b91c1c;
+      --alert-solid: #dc2626;
+      --alert-text: #991b1b;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 20px 36px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .topbar-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Main Grids */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid,
+      .secondary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 15px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .card-body {
+      padding: 18px 20px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Decision Status Banner */
+    .status-banner {
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      border: 2px solid var(--normal-border);
+      background: var(--normal-bg);
+      color: var(--normal-text);
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .status-banner.is-alert {
+      border-color: var(--alert-border);
+      background: var(--alert-bg);
+      color: var(--alert-text);
+    }
+
+    .status-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--normal-solid);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease;
+    }
+
+    .status-banner.is-alert .status-icon-wrap {
+      background: var(--alert-solid);
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.16);
+    }
+
+    .status-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.85;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    .status-banner.is-alert .pulse-dot {
+      animation: pulse-alert 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulse-alert {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+
+    .status-label {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+    }
+
+    .status-desc {
+      margin: 5px 0 0;
+      font-size: 0.84rem;
+      line-height: 1.4;
+      opacity: 0.92;
+    }
+
+    /* Temperature Control */
+    .control-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .control-range-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .temp-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 40px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      user-select: none;
+    }
+
+    .step-btn:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .step-btn:active {
+      transform: scale(0.96);
+    }
+
+    .input-unit-group {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-unit-group:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .temp-number-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      padding: 8px 12px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      text-align: right;
+      background: transparent;
+    }
+
+    .temp-unit {
+      display: flex;
+      align-items: center;
+      padding: 0 13px;
+      background: #f1f5f9;
+      border-left: 1px solid var(--border);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    /* Slider */
+    .slider-wrap {
+      padding-top: 2px;
+    }
+
+    .temp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      background: linear-gradient(90deg, #10b981 0%, #10b981 49.8%, #dc2626 49.8%, #dc2626 100%);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+
+    .temp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+      cursor: grab;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .temp-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    .temp-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.06);
+    }
+
+    .temp-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+      cursor: grab;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .preset-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 2px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .preset-btn.is-cutoff {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .preset-btn.is-cutoff:hover {
+      background: #fef3c7;
+    }
+
+    /* Live Metrics */
+    .kpi-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kpi-primary {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      background: var(--surface);
+    }
+
+    .kpi-header-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-big-value {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      color: var(--normal-strong);
+      transition: color 0.2s ease;
+    }
+
+    .kpi-big-value.is-alert {
+      color: var(--alert-strong);
+    }
+
+    .prob-bar-track {
+      position: relative;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: visible;
+      margin: 4px 0 6px;
+    }
+
+    .prob-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--normal-solid);
+      width: 0%;
+      transition: width 0.08s linear, background-color 0.2s ease;
+    }
+
+    .prob-bar-fill.is-alert {
+      background: var(--alert-solid);
+    }
+
+    .prob-bar-threshold {
+      position: absolute;
+      left: 50%;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: #0f172a;
+      border-radius: 2px;
+    }
+
+    .prob-bar-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .kpi-mini {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      background: var(--surface-subtle);
+    }
+
+    .kpi-mini-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .kpi-mini-value {
+      font-size: 1.24rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .kpi-mini-sub {
+      margin-top: 3px;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Chart Panel */
+    .chart-card-body {
+      padding: 14px 18px 16px;
+      gap: 12px;
+    }
+
+    .chart-stage {
+      position: relative;
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .sigmoid-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      cursor: crosshair;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translate(-50%, -100%);
+      transition: opacity 0.12s ease;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-line {
+      width: 20px;
+      height: 3px;
+      border-radius: 2px;
+      background: #1d4ed8;
+    }
+
+    .legend-dashed {
+      width: 20px;
+      height: 0;
+      border-top: 2px dashed #64748b;
+    }
+
+    .legend-dot-normal {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #059669;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #059669;
+    }
+
+    .legend-diamond-fail {
+      width: 10px;
+      height: 10px;
+      background: #dc2626;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #dc2626;
+      transform: rotate(45deg);
+    }
+
+    .legend-operator {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 2.5px solid #0f172a;
+    }
+
+    .chart-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Model Parameters Card */
+    .formula-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.65;
+    }
+
+    .formula-box .f-muted {
+      color: #94a3b8;
+      font-size: 0.76rem;
+      display: block;
+      margin-bottom: 2px;
+      font-family: var(--font-sans);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+    }
+
+    .formula-highlight {
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .params-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .param-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .param-card.is-accent {
+      grid-column: 1 / -1;
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .param-name {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .param-card.is-accent .param-name {
+      color: #1e40af;
+    }
+
+    .param-value {
+      margin-top: 3px;
+      font-size: 1.32rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .param-card.is-accent .param-value {
+      color: #1e3a8a;
+      margin-top: 0;
+    }
+
+    .param-note {
+      margin-top: 2px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fit-meta-list {
+      margin: 0;
+      padding: 12px 14px;
+      list-style: none;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.82rem;
+    }
+
+    .fit-meta-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px dashed #e2e8f0;
+      padding-bottom: 6px;
+    }
+
+    .fit-meta-list li:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .fit-meta-list span:first-child {
+      color: var(--text-secondary);
+    }
+
+    .fit-meta-list strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    /* Data Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      background: #f8fafc;
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th.num,
+    tbody td.num {
+      text-align: right;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #edf2f7;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #f1f5f9;
+    }
+
+    tbody tr.is-selected {
+      background-color: #eff6ff;
+      outline: 1px solid #93c5fd;
+      outline-offset: -1px;
+    }
+
+    tbody td {
+      padding: 8px 12px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .motor-code {
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: #1e293b;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge-normal {
+      background: var(--normal-bg);
+      color: var(--normal-strong);
+      border: 1px solid var(--normal-border);
+    }
+
+    .badge-alert {
+      background: var(--alert-bg);
+      color: var(--alert-strong);
+      border: 1px solid var(--alert-border);
+    }
+
+    .table-caption {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: -4px;
+    }
+
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabeçalho -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Alerta de Falha de Motores</h1>
+          <p>Monitoramento preditivo por Regressão Logística &middot; Painel do Operador</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="pill"><span class="pill-dot"></span>Cálculo 100% local no navegador</span>
+        <span class="pill">Corte de decisão: 50%</span>
+        <span class="pill" id="header-sample-pill">12 motores coletados</span>
+      </div>
+    </header>
+
+    <!-- Seção Principal: Simulador + Curva Sigmoide -->
+    <main class="main-grid">
+      <!-- Painel Esquerdo: Simulador de Temperatura -->
+      <section class="card" aria-labelledby="sim-title">
+        <div class="card-header">
+          <h2 class="card-title" id="sim-title">Simulador de Temperatura</h2>
+          <span class="card-subtitle">Faixa operacional: 40 °C a 120 °C</span>
+        </div>
+        <div class="card-body">
+          <!-- Status de Decisão -->
+          <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+            <div class="status-icon-wrap" id="status-icon" aria-hidden="true"></div>
+            <div>
+              <div class="status-eyebrow">
+                <span class="pulse-dot"></span>
+                <span>Estado do Motor (corte 50%)</span>
+              </div>
+              <p class="status-label" id="status-text">Operação Normal</p>
+              <p class="status-desc" id="status-desc"></p>
+            </div>
+          </div>
+
+          <!-- Controle Numérico + Slider Sincronizados -->
+          <div class="control-box">
+            <div class="control-top">
+              <label class="control-label" for="temp-input">Temperatura medida no motor</label>
+              <span class="control-range-hint">40,0 °C – 120,0 °C</span>
+            </div>
+
+            <div class="temp-input-row">
+              <button type="button" class="step-btn" id="btn-dec" aria-label="Diminuir 1 grau Celsius">&minus;</button>
+              <div class="input-unit-group">
+                <input
+                  type="number"
+                  id="temp-input"
+                  class="temp-number-input"
+                  min="40"
+                  max="120"
+                  step="any"
+                  value="75.0"
+                  aria-label="Temperatura em graus Celsius"
+                />
+                <span class="temp-unit">°C</span>
+              </div>
+              <button type="button" class="step-btn" id="btn-inc" aria-label="Aumentar 1 grau Celsius">+</button>
+            </div>
+
+            <div class="slider-wrap">
+              <input
+                type="range"
+                id="temp-slider"
+                class="temp-slider"
+                min="40"
+                max="120"
+                step="0.1"
+                value="75.0"
+                aria-label="Controle deslizante de temperatura"
+              />
+              <div class="slider-ticks" aria-hidden="true">
+                <span>40 °C</span>
+                <span>60 °C</span>
+                <span>80 °C</span>
+                <span>100 °C</span>
+                <span>120 °C</span>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <span class="preset-label">Atalhos:</span>
+              <button type="button" class="preset-btn" data-temp="60">60 °C</button>
+              <button type="button" class="preset-btn" data-temp="74">74 °C</button>
+              <button type="button" class="preset-btn is-cutoff" id="btn-cutoff-preset">Corte 50%</button>
+              <button type="button" class="preset-btn" data-temp="85">85 °C</button>
+              <button type="button" class="preset-btn" data-temp="105">105 °C</button>
+            </div>
+          </div>
+
+          <!-- Leituras Calculadas em Tempo Real -->
+          <div class="kpi-stack">
+            <div class="kpi-primary">
+              <div class="kpi-header-row">
+                <span class="kpi-label">Probabilidade de Falha &middot; P(x)</span>
+                <span class="kpi-big-value" id="prob-display">0,00%</span>
+              </div>
+              <div class="prob-bar-track" aria-hidden="true">
+                <div class="prob-bar-fill" id="prob-bar-fill"></div>
+                <div class="prob-bar-threshold" title="Limite de alerta: 50%"></div>
+              </div>
+              <div class="prob-bar-scale" aria-hidden="true">
+                <span>0%</span>
+                <span>Limite: 50%</span>
+                <span>100%</span>
+              </div>
+            </div>
+
+            <div class="kpi-grid-2">
+              <div class="kpi-mini">
+                <div class="kpi-mini-label">Valor Linear (z)</div>
+                <div class="kpi-mini-value" id="z-display">0,0000</div>
+                <div class="kpi-mini-sub" id="z-formula-sub">a·x + b</div>
+              </div>
+              <div class="kpi-mini">
+                <div class="kpi-mini-label">Margem ao Corte</div>
+                <div class="kpi-mini-value" id="margin-display">0,0 °C</div>
+                <div class="kpi-mini-sub" id="margin-sub">em relação a x₅₀</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Painel Direito: Gráfico da Curva Sigmoide -->
+      <section class="card" aria-labelledby="chart-title">
+        <div class="card-header">
+          <h2 class="card-title" id="chart-title">Curva em "S" (Sigmoide) de Probabilidade de Falha</h2>
+          <span class="card-subtitle">Curva P(x), 12 motores reais e temperatura selecionada</span>
+        </div>
+        <div class="card-body chart-card-body">
+          <div class="chart-stage" id="chart-stage">
+            <svg
+              id="sigmoid-chart"
+              class="sigmoid-svg"
+              viewBox="0 0 760 430"
+              role="img"
+              aria-label="Gráfico da curva sigmoide de probabilidade de falha versus temperatura de 40 a 120 graus Celsius"
+            ></svg>
+            <div id="chart-tooltip" class="chart-tooltip" role="tooltip"></div>
+          </div>
+
+          <div class="chart-legend" aria-label="Legenda do gráfico">
+            <span class="legend-item">
+              <span class="legend-line"></span>
+              Curva Sigmoide P(x)
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot-normal"></span>
+              Motor sem falha (0)
+            </span>
+            <span class="legend-item">
+              <span class="legend-diamond-fail"></span>
+              Motor com falha (1)
+            </span>
+            <span class="legend-item">
+              <span class="legend-operator"></span>
+              Temperatura simulada
+            </span>
+            <span class="legend-item">
+              <span class="legend-dashed"></span>
+              Corte de decisão (50%)
+            </span>
+          </div>
+
+          <div class="chart-hint">
+            Dica: clique ou arraste diretamente sobre o gráfico para testar qualquer temperatura, ou passe o cursor sobre os motores M01–M12.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Seção Secundária: Parâmetros do Modelo + Tabela da Fábrica -->
+    <section class="secondary-grid">
+      <!-- Parâmetros Ajustados -->
+      <article class="card" aria-labelledby="model-title">
+        <div class="card-header">
+          <h2 class="card-title" id="model-title">Modelo de Regressão Logística Ajustado</h2>
+          <span class="card-subtitle">Calculado em tempo real</span>
+        </div>
+        <div class="card-body">
+          <div class="formula-box">
+            <span class="f-muted">Equações do Modelo</span>
+            <div>z = <span class="formula-highlight" id="eq-a">a</span> &middot; x <span class="formula-highlight" id="eq-b">+ b</span></div>
+            <div>P(x) = 1 / (1 + e<sup>&minus;z</sup>)</div>
+          </div>
+
+          <div class="params-grid">
+            <div class="param-card">
+              <div class="param-name">Coeficiente a (inclinação)</div>
+              <div class="param-value" id="param-a">—</div>
+              <div class="param-note" id="param-a-full">por °C</div>
+            </div>
+            <div class="param-card">
+              <div class="param-name">Coeficiente b (intercepto)</div>
+              <div class="param-value" id="param-b">—</div>
+              <div class="param-note" id="param-b-full">termo constante</div>
+            </div>
+            <div class="param-card is-accent">
+              <div>
+                <div class="param-name">Temperatura de Corte (P = 50% &rArr; z = 0)</div>
+                <div class="param-note">Calculada por x<sub>50</sub> = &minus;b / a</div>
+              </div>
+              <div class="param-value" id="param-x50">—</div>
+            </div>
+          </div>
+
+          <ul class="fit-meta-list">
+            <li>
+              <span>Método de estimação</span>
+              <strong>Máxima Verossimilhança (Newton-Raphson)</strong>
+            </li>
+            <li>
+              <span>Convergência do ajuste</span>
+              <strong id="fit-iters">—</strong>
+            </li>
+            <li>
+              <span>Log-verossimilhança máxima</span>
+              <strong id="fit-ll">—</strong>
+            </li>
+            <li>
+              <span>Acurácia nos 12 motores (corte 50%)</span>
+              <strong id="fit-acc">—</strong>
+            </li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Tabela dos Dados Históricos -->
+      <article class="card" aria-labelledby="table-title">
+        <div class="card-header">
+          <h2 class="card-title" id="table-title">Dados Coletados pela Fábrica (12 Motores)</h2>
+          <span class="card-subtitle">Clique em uma linha para simular no painel</span>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Motor</th>
+                  <th class="num">Temperatura (°C)</th>
+                  <th>Falhou (Real)</th>
+                  <th class="num">z calculado</th>
+                  <th class="num">P(falha) prevista</th>
+                  <th>Classificação (50%)</th>
+                </tr>
+              </thead>
+              <tbody id="data-table-body"></tbody>
+            </table>
+          </div>
+          <p class="table-caption">
+            Os coeficientes <strong>a</strong> e <strong>b</strong> são ajustados automaticamente a partir destes 12 registros ao abrir a página.
+            Note a zona de transição entre M06 (78 °C, falhou) e M07 (82 °C, não falhou), onde o modelo situa o corte de 50%.
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      Sistema autônomo de diagnóstico térmico &middot; Todos os cálculos executados localmente no navegador sem envio de dados externos.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+       * 1. DADOS COLETADOS PELA FÁBRICA
+       *    (Motor | Temperatura em °C | Falhou: 0 = Não, 1 = Sim)
+       * ===================================================================== */
+      const FACTORY_DATA = [
+        { motor: "M01", temp: 45, failed: 0 },
+        { motor: "M02", temp: 52, failed: 0 },
+        { motor: "M03", temp: 60, failed: 0 },
+        { motor: "M04", temp: 68, failed: 0 },
+        { motor: "M05", temp: 74, failed: 0 },
+        { motor: "M06", temp: 78, failed: 1 },
+        { motor: "M07", temp: 82, failed: 0 },
+        { motor: "M08", temp: 85, failed: 1 },
+        { motor: "M09", temp: 92, failed: 1 },
+        { motor: "M10", temp: 98, failed: 1 },
+        { motor: "M11", temp: 105, failed: 1 },
+        { motor: "M12", temp: 112, failed: 1 }
+      ];
+
+      const TEMP_MIN = 40;
+      const TEMP_MAX = 120;
+      const THRESHOLD = 0.5;
+
+      /* =====================================================================
+       * 2. FUNÇÕES MATEMÁTICAS E AJUSTE POR MÁXIMA VEROSSIMILHANÇA (MLE)
+       *    Newton-Raphson (IRLS) com padronização numérica interna e
+       *    busca linear (backtracking) para convergência global exata.
+       * ===================================================================== */
+      function sigmoid(z) {
+        if (z >= 0) {
+          return 1 / (1 + Math.exp(-z));
+        }
+        const ez = Math.exp(z);
+        return ez / (1 + ez);
+      }
+
+      function computeLogLikelihood(xs, ys, w1, w0) {
+        let ll = 0;
+        for (let i = 0; i < xs.length; i++) {
+          const z = w1 * xs[i] + w0;
+          const log1pExpZ = z > 0 ? z + Math.log1p(Math.exp(-z)) : Math.log1p(Math.exp(z));
+          ll += ys[i] * z - log1pExpZ;
+        }
+        return ll;
+      }
+
+      function fitLogisticRegressionMLE(dataset) {
+        const n = dataset.length;
+        const rawX = dataset.map(d => d.temp);
+        const ys = dataset.map(d => d.failed);
+
+        // Padronização interna para excelente condicionamento numérico da Hessiana.
+        // Como não há regularização, o MLE obtido e convertido de volta é matematicamente idêntico.
+        const mean = rawX.reduce((acc, v) => acc + v, 0) / n;
+        const variance = rawX.reduce((acc, v) => acc + (v - mean) * (v - mean), 0) / n;
+        const std = Math.sqrt(variance) || 1;
+        const xs = rawX.map(v => (v - mean) / std);
+
+        let aStd = 0;
+        let bStd = 0;
+        let iterations = 0;
+        const maxIter = 100;
+        const tol = 1e-12;
+
+        for (let iter = 1; iter <= maxIter; iter++) {
+          iterations = iter;
+          let g0 = 0; // d(ll)/d(aStd)
+          let g1 = 0; // d(ll)/d(bStd)
+          let h00 = 0; // -d2(ll)/d(aStd)^2
+          let h01 = 0; // -d2(ll)/(d(aStd)d(bStd))
+          let h11 = 0; // -d2(ll)/d(bStd)^2
+
+          for (let i = 0; i < n; i++) {
+            const p = sigmoid(aStd * xs[i] + bStd);
+            const residual = ys[i] - p;
+            const weight = p * (1 - p);
+
+            g0 += residual * xs[i];
+            g1 += residual;
+            h00 += weight * xs[i] * xs[i];
+            h01 += weight * xs[i];
+            h11 += weight;
+          }
+
+          const det = h00 * h11 - h01 * h01;
+          if (Math.abs(det) < 1e-15) {
+            break;
+          }
+
+          // Direção de Newton: H^{-1} * g
+          const stepA = (h11 * g0 - h01 * g1) / det;
+          const stepB = (-h01 * g0 + h00 * g1) / det;
+
+          // Busca linear (backtracking) garantindo crescimento monotônico da log-verossimilhança
+          const currentLL = computeLogLikelihood(xs, ys, aStd, bStd);
+          let alpha = 1.0;
+          while (alpha > 1e-10) {
+            const candidateLL = computeLogLikelihood(xs, ys, aStd + alpha * stepA, bStd + alpha * stepB);
+            if (candidateLL >= currentLL - 1e-14) {
+              break;
+            }
+            alpha *= 0.5;
+          }
+
+          aStd += alpha * stepA;
+          bStd += alpha * stepB;
+
+          if (Math.hypot(alpha * stepA, alpha * stepB) < tol) {
+            break;
+          }
+        }
+
+        // Conversão exata de volta para a escala original em °C:
+        // z = aStd * (x - mean)/std + bStd = (aStd/std)*x + (bStd - aStd*mean/std)
+        const a = aStd / std;
+        const b = bStd - (aStd * mean) / std;
+        const x50 = -b / a;
+        const logLikelihood = computeLogLikelihood(rawX, ys, a, b);
+
+        // Avaliação de acurácia no conjunto histórico com corte de 50%
+        let correct = 0;
+        for (let i = 0; i < n; i++) {
+          const p = sigmoid(a * rawX[i] + b);
+          const pred = p >= THRESHOLD ? 1 : 0;
+          if (pred === ys[i]) correct++;
+        }
+
+        return {
+          a,
+          b,
+          x50,
+          iterations,
+          logLikelihood,
+          correct,
+          total: n,
+          accuracy: correct / n
+        };
+      }
+
+      function evaluateModel(temp, model) {
+        const z = model.a * temp + model.b;
+        const p = sigmoid(z);
+        const isAlert = p >= THRESHOLD;
+        return { temp, z, p, isAlert };
+      }
+
+      /* =====================================================================
+       * 3. FORMATAÇÃO PT-BR
+       * ===================================================================== */
+      function fmtNum(value, decimals) {
+        return value.toLocaleString("pt-BR", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function fmtSigned(value, decimals) {
+        const threshold = 0.5 * Math.pow(10, -decimals);
+        if (Math.abs(value) < threshold) {
+          return fmtNum(0, decimals);
+        }
+        const sign = value > 0 ? "+" : "−";
+        return sign + fmtNum(Math.abs(value), decimals);
+      }
+
+      function fmtTemp(temp) {
+        const isTenth = Math.abs(temp * 10 - Math.round(temp * 10)) < 1e-4;
+        return fmtNum(temp, isTenth ? 1 : 2);
+      }
+
+      function fmtTempInput(temp) {
+        const isTenth = Math.abs(temp * 10 - Math.round(temp * 10)) < 1e-4;
+        return temp.toFixed(isTenth ? 1 : 2);
+      }
+
+      function clampTemp(val) {
+        return Math.min(TEMP_MAX, Math.max(TEMP_MIN, val));
+      }
+
+      /* =====================================================================
+       * 4. AJUSTE INICIAL DO MODELO E REFERÊNCIAS DO DOM
+       * ===================================================================== */
+      const MODEL = fitLogisticRegressionMLE(FACTORY_DATA);
+
+      const dom = {
+        statusBanner: document.getElementById("status-banner"),
+        statusIcon: document.getElementById("status-icon"),
+        statusText: document.getElementById("status-text"),
+        statusDesc: document.getElementById("status-desc"),
+
+        tempInput: document.getElementById("temp-input"),
+        tempSlider: document.getElementById("temp-slider"),
+        btnDec: document.getElementById("btn-dec"),
+        btnInc: document.getElementById("btn-inc"),
+        btnCutoffPreset: document.getElementById("btn-cutoff-preset"),
+        presetButtons: document.querySelectorAll(".preset-btn[data-temp]"),
+
+        probDisplay: document.getElementById("prob-display"),
+        probBarFill: document.getElementById("prob-bar-fill"),
+        zDisplay: document.getElementById("z-display"),
+        zFormulaSub: document.getElementById("z-formula-sub"),
+        marginDisplay: document.getElementById("margin-display"),
+        marginSub: document.getElementById("margin-sub"),
+
+        eqA: document.getElementById("eq-a"),
+        eqB: document.getElementById("eq-b"),
+        paramA: document.getElementById("param-a"),
+        paramAFull: document.getElementById("param-a-full"),
+        paramB: document.getElementById("param-b"),
+        paramBFull: document.getElementById("param-b-full"),
+        paramX50: document.getElementById("param-x50"),
+        fitIters: document.getElementById("fit-iters"),
+        fitLL: document.getElementById("fit-ll"),
+        fitAcc: document.getElementById("fit-acc"),
+
+        tableBody: document.getElementById("data-table-body"),
+        chartSvg: document.getElementById("sigmoid-chart"),
+        chartStage: document.getElementById("chart-stage"),
+        chartTooltip: document.getElementById("chart-tooltip")
+      };
+
+      const ICON_NORMAL = `
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      `;
+
+      const ICON_ALERT = `
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      `;
+
+      /* =====================================================================
+       * 5. RENDERIZAÇÃO DOS PARÂMETROS E TABELA HISTÓRICA
+       * ===================================================================== */
+      function populateModelSummary() {
+        const aStr = fmtNum(MODEL.a, 4);
+        const bAbsStr = fmtNum(Math.abs(MODEL.b), 4);
+        const bSignEq = MODEL.b >= 0 ? `+ ${bAbsStr}` : `− ${bAbsStr}`;
+
+        dom.eqA.textContent = aStr;
+        dom.eqB.textContent = bSignEq;
+
+        dom.paramA.textContent = aStr;
+        dom.paramAFull.textContent = `Exato: ${fmtNum(MODEL.a, 6)} °C⁻¹`;
+
+        dom.paramB.textContent = (MODEL.b < 0 ? "−" : "") + bAbsStr;
+        dom.paramBFull.textContent = `Exato: ${MODEL.b < 0 ? "−" : ""}${fmtNum(Math.abs(MODEL.b), 6)}`;
+
+        dom.paramX50.textContent = `${fmtNum(MODEL.x50, 2)} °C`;
+        dom.btnCutoffPreset.textContent = `Corte (${fmtNum(MODEL.x50, 2)} °C)`;
+
+        dom.fitIters.textContent = `${MODEL.iterations} iterações (tolerância 10⁻¹²)`;
+        dom.fitLL.textContent = `${MODEL.logLikelihood < 0 ? "−" : ""}${fmtNum(Math.abs(MODEL.logLikelihood), 4)}`;
+        dom.fitAcc.textContent = `${MODEL.correct}/${MODEL.total} (${fmtNum(MODEL.accuracy * 100, 1)}%)`;
+
+        // Gradiente dinâmico do slider alinhado exatamente ao ponto de corte x50
+        const cutoffPct = ((clampTemp(MODEL.x50) - TEMP_MIN) / (TEMP_MAX - TEMP_MIN)) * 100;
+        const leftStop = Math.max(0, cutoffPct - 3.5);
+        const rightStop = Math.min(100, cutoffPct + 3.5);
+        dom.tempSlider.style.background =
+          `linear-gradient(90deg, #10b981 0%, #10b981 ${leftStop.toFixed(2)}%, #f59e0b ${cutoffPct.toFixed(2)}%, #dc2626 ${rightStop.toFixed(2)}%, #dc2626 100%)`;
+      }
+
+      const tableRowsByTemp = new Map();
+
+      function populateTable() {
+        dom.tableBody.innerHTML = "";
+        FACTORY_DATA.forEach(item => {
+          const evalRes = evaluateModel(item.temp, MODEL);
+          const tr = document.createElement("tr");
+          tr.dataset.temp = String(item.temp);
+          tr.title = `Clique para carregar ${item.motor} (${item.temp} °C) no simulador`;
+
+          const realBadge = item.failed === 1
+            ? `<span class="badge badge-alert">1 &middot; Sim</span>`
+            : `<span class="badge badge-normal">0 &middot; Não</span>`;
+
+          const predBadge = evalRes.isAlert
+            ? `<span class="badge badge-alert">Alerta</span>`
+            : `<span class="badge badge-normal">Normal</span>`;
+
+          tr.innerHTML = `
+            <td class="motor-code">${item.motor}</td>
+            <td class="num">${fmtNum(item.temp, 1)} °C</td>
+            <td>${realBadge}</td>
+            <td class="num" style="font-family: var(--font-mono);">${fmtSigned(evalRes.z, 2)}</td>
+            <td class="num"><strong>${fmtNum(evalRes.p * 100, 2)}%</strong></td>
+            <td>${predBadge}</td>
+          `;
+
+          tr.addEventListener("click", () => {
+            setTemperature(item.temp, true);
+          });
+
+          dom.tableBody.appendChild(tr);
+          tableRowsByTemp.set(item.temp, tr);
+        });
+      }
+
+      /* =====================================================================
+       * 6. GRÁFICO SVG DA CURVA SIGMOIDE (AUTOCONTIDO, ZERO DEPENDÊNCIAS)
+       * ===================================================================== */
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const CHART = {
+        width: 760,
+        height: 430,
+        left: 68,
+        right: 26,
+        top: 34,
+        bottom: 58
+      };
+      CHART.plotW = CHART.width - CHART.left - CHART.right;
+      CHART.plotH = CHART.height - CHART.top - CHART.bottom;
+
+      function xToPx(temp) {
+        return CHART.left + ((temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN)) * CHART.plotW;
+      }
+
+      function pxToTemp(px) {
+        const ratio = (px - CHART.left) / CHART.plotW;
+        return clampTemp(TEMP_MIN + ratio * (TEMP_MAX - TEMP_MIN));
+      }
+
+      function yToPx(prob) {
+        return CHART.top + (1 - prob) * CHART.plotH;
+      }
+
+      function svgEl(tag, attrs, textContent) {
+        const el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, String(v));
+          }
+        }
+        if (textContent !== undefined) {
+          el.textContent = textContent;
+        }
+        return el;
+      }
+
+      // Elementos dinâmicos do operador no SVG (atualizados em cada mudança)
+      const chartDynamic = {};
+
+      function buildSigmoidChart() {
+        const svg = dom.chartSvg;
+        svg.innerHTML = "";
+
+        const x50Px = xToPx(MODEL.x50);
+        const y50Px = yToPx(THRESHOLD);
+
+        // Definições (sombra sutil para o marcador do operador e callout)
+        const defs = svgEl("defs");
+        const dropShadow = svgEl("filter", {
+          id: "callout-shadow",
+          x: "-20%",
+          y: "-20%",
+          width: "140%",
+          height: "150%"
+        });
+        dropShadow.appendChild(svgEl("feDropShadow", {
+          dx: "0",
+          dy: "2",
+          stdDeviation: "3",
+          "flood-color": "#0f172a",
+          "flood-opacity": "0.18"
+        }));
+        defs.appendChild(dropShadow);
+        svg.appendChild(defs);
+
+        // 6.1 Faixas suaves de zona de alerta (>= 50%) e operação normal (< 50%)
+        svg.appendChild(svgEl("rect", {
+          x: CHART.left,
+          y: CHART.top,
+          width: CHART.plotW,
+          height: y50Px - CHART.top,
+          fill: "#fef2f2",
+          opacity: "0.7"
+        }));
+        svg.appendChild(svgEl("rect", {
+          x: CHART.left,
+          y: y50Px,
+          width: CHART.plotW,
+          height: CHART.top + CHART.plotH - y50Px,
+          fill: "#f0fdf4",
+          opacity: "0.6"
+        }));
+
+        // Rótulos discretos das regiões (posicionados em áreas totalmente livres)
+        svg.appendChild(svgEl("text", {
+          x: CHART.left + 14,
+          y: CHART.top + 24,
+          fill: "#b91c1c",
+          opacity: "0.68",
+          "font-size": "11",
+          "font-weight": "700",
+          "letter-spacing": "0.05em"
+        }, "ZONA DE ALERTA (P ≥ 50%)"));
+
+        svg.appendChild(svgEl("text", {
+          x: CHART.left + CHART.plotW - 14,
+          y: CHART.top + CHART.plotH - 14,
+          fill: "#047857",
+          opacity: "0.72",
+          "font-size": "11",
+          "font-weight": "700",
+          "letter-spacing": "0.05em",
+          "text-anchor": "end"
+        }, "OPERAÇÃO NORMAL (P < 50%)"));
+
+        // 6.2 Grade horizontal e vertical + rótulos dos eixos
+        const gridGroup = svgEl("g");
+        const yTicks = [
+          { val: 0, label: "0% (0)" },
+          { val: 0.25, label: "25%" },
+          { val: 0.5, label: "50%" },
+          { val: 0.75, label: "75%" },
+          { val: 1, label: "100% (1)" }
+        ];
+
+        yTicks.forEach(t => {
+          const py = yToPx(t.val);
+          const isMid = t.val === 0.5;
+          gridGroup.appendChild(svgEl("line", {
+            x1: CHART.left,
+            y1: py,
+            x2: CHART.left + CHART.plotW,
+            y2: py,
+            stroke: isMid ? "#64748b" : "#cbd5e1",
+            "stroke-width": isMid ? "1.6" : "1",
+            "stroke-dasharray": isMid ? "6 4" : "none",
+            opacity: isMid ? "0.95" : "0.65"
+          }));
+          gridGroup.appendChild(svgEl("text", {
+            x: CHART.left - 10,
+            y: py + 4,
+            "text-anchor": "end",
+            fill: isMid ? "#0f172a" : "#475569",
+            "font-size": isMid ? "11.5" : "11",
+            "font-weight": isMid ? "700" : "600"
+          }, t.label));
+        });
+
+        for (let temp = TEMP_MIN; temp <= TEMP_MAX; temp += 10) {
+          const px = xToPx(temp);
+          gridGroup.appendChild(svgEl("line", {
+            x1: px,
+            y1: CHART.top,
+            x2: px,
+            y2: CHART.top + CHART.plotH,
+            stroke: "#cbd5e1",
+            "stroke-width": "1",
+            opacity: "0.55"
+          }));
+          gridGroup.appendChild(svgEl("line", {
+            x1: px,
+            y1: CHART.top + CHART.plotH,
+            x2: px,
+            y2: CHART.top + CHART.plotH + 5,
+            stroke: "#64748b",
+            "stroke-width": "1.2"
+          }));
+          gridGroup.appendChild(svgEl("text", {
+            x: px,
+            y: CHART.top + CHART.plotH + 20,
+            "text-anchor": "middle",
+            fill: "#475569",
+            "font-size": "11.5",
+            "font-weight": "600"
+          }, `${temp}°`));
+        }
+
+        // Borda do gráfico
+        gridGroup.appendChild(svgEl("rect", {
+          x: CHART.left,
+          y: CHART.top,
+          width: CHART.plotW,
+          height: CHART.plotH,
+          fill: "none",
+          stroke: "#94a3b8",
+          "stroke-width": "1.2"
+        }));
+        svg.appendChild(gridGroup);
+
+        // Títulos dos eixos X e Y
+        svg.appendChild(svgEl("text", {
+          x: CHART.left + CHART.plotW / 2,
+          y: CHART.height - 14,
+          "text-anchor": "middle",
+          fill: "#1e293b",
+          "font-size": "13",
+          "font-weight": "700"
+        }, "Temperatura do Motor (°C)"));
+
+        svg.appendChild(svgEl("text", {
+          x: 19,
+          y: CHART.top + CHART.plotH / 2,
+          "text-anchor": "middle",
+          fill: "#1e293b",
+          "font-size": "13",
+          "font-weight": "700",
+          transform: `rotate(-90 19 ${CHART.top + CHART.plotH / 2})`
+        }, "Probabilidade de Falha P(x)"));
+
+        // 6.3 Linha de referência vertical no ponto de corte (50%)
+        if (MODEL.x50 >= TEMP_MIN && MODEL.x50 <= TEMP_MAX) {
+          svg.appendChild(svgEl("line", {
+            x1: x50Px,
+            y1: CHART.top,
+            x2: x50Px,
+            y2: CHART.top + CHART.plotH,
+            stroke: "#64748b",
+            "stroke-width": "1.5",
+            "stroke-dasharray": "5 4"
+          }));
+
+          // Marcador discreto na interseção (x50, 50%)
+          svg.appendChild(svgEl("circle", {
+            cx: x50Px,
+            cy: y50Px,
+            r: "4",
+            fill: "#ffffff",
+            stroke: "#334155",
+            "stroke-width": "2"
+          }));
+
+          // Etiqueta do ponto de corte ancorada à esquerda da linha de 50% (sempre livre de sobreposições)
+          const cutLabelG = svgEl("g");
+          const pillW = 162;
+          const pillH = 22;
+          const pillX = CHART.left + 12;
+          const pillY = y50Px - pillH - 6;
+          cutLabelG.appendChild(svgEl("rect", {
+            x: pillX,
+            y: pillY,
+            width: pillW,
+            height: pillH,
+            rx: "5",
+            fill: "#ffffff",
+            stroke: "#94a3b8",
+            "stroke-width": "1"
+          }));
+          cutLabelG.appendChild(svgEl("text", {
+            x: pillX + pillW / 2,
+            y: pillY + 14.5,
+            "text-anchor": "middle",
+            fill: "#334155",
+            "font-size": "11",
+            "font-weight": "700"
+          }, `Limite 50% · Corte ${fmtNum(MODEL.x50, 1)} °C`));
+          svg.appendChild(cutLabelG);
+        }
+
+        // 6.4 Curva Sigmoide P(x) (161 pontos de 40 °C a 120 °C)
+        const pathCoords = [];
+        for (let t = TEMP_MIN; t <= TEMP_MAX + 1e-9; t += 0.5) {
+          const p = sigmoid(MODEL.a * t + MODEL.b);
+          pathCoords.push(`${pathCoords.length === 0 ? "M" : "L"}${xToPx(t).toFixed(2)},${yToPx(p).toFixed(2)}`);
+        }
+        // Halo branco sob a curva para máximo contraste
+        svg.appendChild(svgEl("path", {
+          d: pathCoords.join(" "),
+          fill: "none",
+          stroke: "#ffffff",
+          "stroke-width": "6",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          opacity: "0.75"
+        }));
+        svg.appendChild(svgEl("path", {
+          d: pathCoords.join(" "),
+          fill: "none",
+          stroke: "#1d4ed8",
+          "stroke-width": "3.2",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        }));
+
+        // 6.5 Os 12 pontos reais da fábrica (y = 0 ou y = 1)
+        const dataGroup = svgEl("g");
+        FACTORY_DATA.forEach(item => {
+          const cx = xToPx(item.temp);
+          const cy = yToPx(item.failed);
+          const evalRes = evaluateModel(item.temp, MODEL);
+          const pointG = svgEl("g", { style: "cursor: pointer;" });
+
+          // Rótulo do motor (M01..M12) sem sobreposição
+          let labelY;
+          if (item.failed === 1) {
+            labelY = cy - 13; // Acima da linha de 100%
+          } else {
+            // Para y = 0, coloca acima do ponto, desviando da curva se ela passar perto (ex.: M04)
+            const curveY = yToPx(evalRes.p);
+            const defaultY = cy - 13;
+            labelY = Math.abs(curveY - defaultY) < 11 ? Math.min(curveY - 10, cy - 22) : defaultY;
+          }
+
+          pointG.appendChild(svgEl("text", {
+            x: cx,
+            y: labelY,
+            "text-anchor": "middle",
+            fill: item.failed === 1 ? "#991b1b" : "#065f46",
+            "font-size": "10",
+            "font-weight": "700"
+          }, item.motor));
+
+          if (item.failed === 1) {
+            // Losango vermelho para motor com falha (1) — forma distinta para acessibilidade
+            const r = 6.2;
+            pointG.appendChild(svgEl("polygon", {
+              points: `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`,
+              fill: "#dc2626",
+              stroke: "#ffffff",
+              "stroke-width": "2"
+            }));
+          } else {
+            // Círculo verde para motor sem falha (0)
+            pointG.appendChild(svgEl("circle", {
+              cx,
+              cy,
+              r: "5.8",
+              fill: "#059669",
+              stroke: "#ffffff",
+              "stroke-width": "2"
+            }));
+          }
+
+          // Área de toque/hover invisível maior para facilidade no mouse/touch
+          const hit = svgEl("circle", {
+            cx,
+            cy,
+            r: "14",
+            fill: "transparent"
+          });
+          pointG.appendChild(hit);
+
+          pointG.addEventListener("mouseenter", () => {
+            showMotorTooltip(item, evalRes, cx, cy);
+          });
+          pointG.addEventListener("mouseleave", hideMotorTooltip);
+          pointG.addEventListener("click", (evt) => {
+            evt.stopPropagation();
+            setTemperature(item.temp, true);
+          });
+
+          dataGroup.appendChild(pointG);
+        });
+        svg.appendChild(dataGroup);
+
+        // 6.6 Camada dinâmica do ponto escolhido pelo operador
+        const opGroup = svgEl("g", { "pointer-events": "none" });
+
+        chartDynamic.guideV = svgEl("line", {
+          "stroke-width": "1.6",
+          "stroke-dasharray": "4 3"
+        });
+        chartDynamic.guideH = svgEl("line", {
+          "stroke-width": "1.6",
+          "stroke-dasharray": "4 3"
+        });
+        chartDynamic.halo = svgEl("circle", {
+          r: "13",
+          opacity: "0.22"
+        });
+        chartDynamic.dot = svgEl("circle", {
+          r: "7.2",
+          stroke: "#0f172a",
+          "stroke-width": "2.6"
+        });
+        chartDynamic.xTickBg = svgEl("rect", {
+          width: "54",
+          height: "19",
+          rx: "4",
+          y: CHART.top + CHART.plotH + 3
+        });
+        chartDynamic.xTickText = svgEl("text", {
+          y: CHART.top + CHART.plotH + 16,
+          "text-anchor": "middle",
+          fill: "#ffffff",
+          "font-size": "10.5",
+          "font-weight": "700"
+        });
+
+        chartDynamic.calloutGroup = svgEl("g", { filter: "url(#callout-shadow)" });
+        chartDynamic.calloutRect = svgEl("rect", {
+          width: "142",
+          height: "42",
+          rx: "7",
+          fill: "#ffffff",
+          "stroke-width": "1.8"
+        });
+        chartDynamic.calloutLine1 = svgEl("text", {
+          "font-size": "12",
+          "font-weight": "800",
+          fill: "#0f172a"
+        });
+        chartDynamic.calloutLine2 = svgEl("text", {
+          "font-size": "10.5",
+          "font-weight": "600",
+          fill: "#475569"
+        });
+        chartDynamic.calloutGroup.appendChild(chartDynamic.calloutRect);
+        chartDynamic.calloutGroup.appendChild(chartDynamic.calloutLine1);
+        chartDynamic.calloutGroup.appendChild(chartDynamic.calloutLine2);
+
+        opGroup.appendChild(chartDynamic.guideV);
+        opGroup.appendChild(chartDynamic.guideH);
+        opGroup.appendChild(chartDynamic.halo);
+        opGroup.appendChild(chartDynamic.dot);
+        opGroup.appendChild(chartDynamic.xTickBg);
+        opGroup.appendChild(chartDynamic.xTickText);
+        opGroup.appendChild(chartDynamic.calloutGroup);
+
+        svg.appendChild(opGroup);
+      }
+
+      function updateOperatorMarker(evalRes) {
+        const px = xToPx(evalRes.temp);
+        const py = yToPx(evalRes.p);
+        const color = evalRes.isAlert ? "#dc2626" : "#059669";
+        const fillDot = evalRes.isAlert ? "#ef4444" : "#10b981";
+
+        chartDynamic.guideV.setAttribute("x1", px);
+        chartDynamic.guideV.setAttribute("y1", py);
+        chartDynamic.guideV.setAttribute("x2", px);
+        chartDynamic.guideV.setAttribute("y2", CHART.top + CHART.plotH);
+        chartDynamic.guideV.setAttribute("stroke", color);
+
+        chartDynamic.guideH.setAttribute("x1", CHART.left);
+        chartDynamic.guideH.setAttribute("y1", py);
+        chartDynamic.guideH.setAttribute("x2", px);
+        chartDynamic.guideH.setAttribute("y2", py);
+        chartDynamic.guideH.setAttribute("stroke", color);
+
+        chartDynamic.halo.setAttribute("cx", px);
+        chartDynamic.halo.setAttribute("cy", py);
+        chartDynamic.halo.setAttribute("fill", color);
+
+        chartDynamic.dot.setAttribute("cx", px);
+        chartDynamic.dot.setAttribute("cy", py);
+        chartDynamic.dot.setAttribute("fill", fillDot);
+
+        // Etiqueta da temperatura no eixo X
+        const tempLabel = fmtTemp(evalRes.temp);
+        const tickW = tempLabel.length > 4 ? 62 : 54;
+        const tickX = Math.max(CHART.left, Math.min(CHART.left + CHART.plotW - tickW, px - tickW / 2));
+        chartDynamic.xTickBg.setAttribute("x", tickX);
+        chartDynamic.xTickBg.setAttribute("width", tickW);
+        chartDynamic.xTickBg.setAttribute("fill", color);
+        chartDynamic.xTickText.setAttribute("x", tickX + tickW / 2);
+        chartDynamic.xTickText.textContent = `${tempLabel}°C`;
+
+        // Caixa flutuante inteligente próxima ao ponto (nunca corta nas bordas)
+        const boxW = 156;
+        const boxH = 44;
+        let boxX = evalRes.temp > 92 ? px - boxW - 15 : px + 15;
+        let boxY = py - boxH / 2;
+
+        if (evalRes.p > 0.82) boxY = py + 16;
+        else if (evalRes.p < 0.18) boxY = py - boxH - 34;
+
+        boxX = Math.max(CHART.left + 6, Math.min(CHART.left + CHART.plotW - boxW - 6, boxX));
+        boxY = Math.max(CHART.top + 6, Math.min(CHART.top + CHART.plotH - boxH - 6, boxY));
+
+        chartDynamic.calloutRect.setAttribute("x", boxX);
+        chartDynamic.calloutRect.setAttribute("y", boxY);
+        chartDynamic.calloutRect.setAttribute("width", boxW);
+        chartDynamic.calloutRect.setAttribute("height", boxH);
+        chartDynamic.calloutRect.setAttribute("stroke", color);
+
+        chartDynamic.calloutLine1.setAttribute("x", boxX + 10);
+        chartDynamic.calloutLine1.setAttribute("y", boxY + 18);
+        chartDynamic.calloutLine1.setAttribute("fill", evalRes.isAlert ? "#991b1b" : "#065f46");
+        chartDynamic.calloutLine1.textContent = `${tempLabel} °C → ${fmtNum(evalRes.p * 100, 1)}%`;
+
+        chartDynamic.calloutLine2.setAttribute("x", boxX + 10);
+        chartDynamic.calloutLine2.setAttribute("y", boxY + 34);
+        chartDynamic.calloutLine2.textContent = `z = ${fmtSigned(evalRes.z, 2)} · ${evalRes.isAlert ? "Alerta" : "Normal"}`;
+      }
+
+      function showMotorTooltip(item, evalRes, svgX, svgY) {
+        const rect = dom.chartSvg.getBoundingClientRect();
+        const scaleX = rect.width / CHART.width;
+        const scaleY = rect.height / CHART.height;
+        const leftPx = svgX * scaleX;
+        const topPx = svgY * scaleY - 14;
+
+        dom.chartTooltip.innerHTML = `
+          <div><strong>${item.motor}</strong> &middot; ${fmtNum(item.temp, 1)} °C</div>
+          <div>Real: <strong>${item.failed === 1 ? "Falhou (1)" : "Não falhou (0)"}</strong></div>
+          <div>Modelo: P = <strong>${fmtNum(evalRes.p * 100, 2)}%</strong> (z = ${fmtSigned(evalRes.z, 2)})</div>
+        `;
+        dom.chartTooltip.style.left = `${Math.max(84, Math.min(rect.width - 84, leftPx))}px`;
+        dom.chartTooltip.style.top = `${Math.max(58, topPx)}px`;
+        dom.chartTooltip.classList.add("visible");
+      }
+
+      function hideMotorTooltip() {
+        dom.chartTooltip.classList.remove("visible");
+      }
+
+      /* =====================================================================
+       * 7. SINCRONIZAÇÃO DO SIMULADOR E EVENTOS DE INTERAÇÃO
+       * ===================================================================== */
+      let currentTemp = 75.0;
+
+      function renderSimulation(temp, syncInputField) {
+        const clamped = clampTemp(temp);
+        currentTemp = clamped;
+        const res = evaluateModel(clamped, MODEL);
+        const pct = res.p * 100;
+
+        // Sincroniza controles
+        dom.tempSlider.value = clamped.toFixed(1);
+        if (syncInputField) {
+          dom.tempInput.value = fmtTempInput(clamped);
+        }
+
+        // Atualiza banner de decisão (corte estrito em 50%: < 50% Normal; >= 50% Alerta)
+        dom.statusBanner.classList.toggle("is-alert", res.isAlert);
+        dom.statusIcon.innerHTML = res.isAlert ? ICON_ALERT : ICON_NORMAL;
+        dom.statusText.textContent = res.isAlert
+          ? "Alerta: Risco de Falha"
+          : "Operação Normal";
+        dom.statusDesc.textContent = res.isAlert
+          ? `Probabilidade de ${fmtNum(pct, 2)}% atingiu ou superou o corte de 50%. Recomenda-se inspeção imediata e verificação de resfriamento.`
+          : `Probabilidade de ${fmtNum(pct, 2)}% permanece abaixo do corte de 50%. Motor operando dentro da faixa esperada.`;
+
+        // Atualiza KPIs em tempo real
+        dom.probDisplay.textContent = `${fmtNum(pct, 2)}%`;
+        dom.probDisplay.classList.toggle("is-alert", res.isAlert);
+        dom.probBarFill.style.width = `${Math.min(100, Math.max(0, pct)).toFixed(2)}%`;
+        dom.probBarFill.classList.toggle("is-alert", res.isAlert);
+
+        const bOp = MODEL.b >= 0 ? "+" : "−";
+        dom.zDisplay.textContent = fmtSigned(res.z, 4);
+        dom.zFormulaSub.textContent = `${fmtNum(MODEL.a, 4)} × ${fmtTemp(clamped)} ${bOp} ${fmtNum(Math.abs(MODEL.b), 4)}`;
+
+        const delta = clamped - MODEL.x50;
+        const marginDecimals = Math.abs(delta) > 1e-4 && Math.abs(delta) < 0.1 ? 2 : 1;
+        dom.marginDisplay.textContent = `${fmtSigned(delta, marginDecimals)} °C`;
+        dom.marginDisplay.style.color = res.isAlert ? "var(--alert-strong)" : "var(--normal-strong)";
+        dom.marginSub.textContent = delta >= -1e-9
+          ? "no corte ou acima (≥ 50%)"
+          : "abaixo do corte de 50%";
+
+        // Atualiza ponto no gráfico
+        updateOperatorMarker(res);
+
+        // Destaca linha correspondente na tabela se coincidir com algum motor histórico
+        tableRowsByTemp.forEach((tr, rowTemp) => {
+          tr.classList.toggle("is-selected", Math.abs(rowTemp - clamped) < 0.05);
+        });
+      }
+
+      function setTemperature(temp, syncInputField, decimals = 1) {
+        if (!Number.isFinite(temp)) return;
+        const factor = Math.pow(10, decimals);
+        const rounded = Math.round(clampTemp(temp) * factor) / factor;
+        renderSimulation(rounded, syncInputField);
+      }
+
+      // Evento do slider
+      dom.tempSlider.addEventListener("input", () => {
+        const val = parseFloat(dom.tempSlider.value);
+        if (Number.isFinite(val)) {
+          renderSimulation(val, true);
+        }
+      });
+
+      // Evento do campo numérico (permite digitar valores completos sem travar no meio da digitação)
+      dom.tempInput.addEventListener("input", () => {
+        const raw = dom.tempInput.value.replace(",", ".");
+        const val = parseFloat(raw);
+        if (Number.isFinite(val)) {
+          renderSimulation(val, false);
+        }
+      });
+
+      dom.tempInput.addEventListener("change", () => {
+        const raw = dom.tempInput.value.replace(",", ".");
+        const val = parseFloat(raw);
+        if (Number.isFinite(val)) {
+          setTemperature(val, true, 2);
+        } else {
+          dom.tempInput.value = fmtTempInput(currentTemp);
+        }
+      });
+
+      dom.tempInput.addEventListener("blur", () => {
+        const raw = dom.tempInput.value.replace(",", ".");
+        const val = parseFloat(raw);
+        if (Number.isFinite(val)) {
+          setTemperature(val, true, 2);
+        } else {
+          dom.tempInput.value = fmtTempInput(currentTemp);
+        }
+      });
+
+      // Botões ±1 °C
+      dom.btnDec.addEventListener("click", () => setTemperature(currentTemp - 1, true));
+      dom.btnInc.addEventListener("click", () => setTemperature(currentTemp + 1, true));
+
+      // Botões de atalho
+      dom.presetButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          setTemperature(parseFloat(btn.dataset.temp), true);
+        });
+      });
+
+      dom.btnCutoffPreset.addEventListener("click", () => {
+        // Usa o valor exato de x50 (P = 50,00%, z = 0,0000 -> Alerta: Risco de Falha)
+        renderSimulation(MODEL.x50, true);
+      });
+
+      // Interação direta por clique/arrasto no gráfico SVG
+      let isDraggingChart = false;
+
+      function updateFromPointerEvent(evt) {
+        const rect = dom.chartSvg.getBoundingClientRect();
+        const svgX = ((evt.clientX - rect.left) / rect.width) * CHART.width;
+        const temp = pxToTemp(svgX);
+        setTemperature(temp, true);
+      }
+
+      dom.chartSvg.addEventListener("pointerdown", (evt) => {
+        isDraggingChart = true;
+        dom.chartSvg.setPointerCapture(evt.pointerId);
+        hideMotorTooltip();
+        updateFromPointerEvent(evt);
+      });
+
+      dom.chartSvg.addEventListener("pointermove", (evt) => {
+        if (!isDraggingChart) return;
+        updateFromPointerEvent(evt);
+      });
+
+      dom.chartSvg.addEventListener("pointerup", () => {
+        isDraggingChart = false;
+      });
+
+      dom.chartSvg.addEventListener("pointercancel", () => {
+        isDraggingChart = false;
+      });
+
+      /* =====================================================================
+       * 8. INICIALIZAÇÃO
+       * ===================================================================== */
+      populateModelSummary();
+      populateTable();
+      buildSigmoidChart();
+      renderSimulation(currentTemp, true);
+    })();
+  </script>
+</body>
+</html>
